@@ -125,7 +125,7 @@ flowchart LR
 Click any scenario to see how Bob behaves in a real session:
 
 <details>
-<summary>🛑 Scenario 1: The Commodity Rebuild (<code>ABORT</code>)</summary>
+<summary>Scenario 1: The Commodity Rebuild (<code>ABORT</code>)</summary>
 
 ```text
 You:   "Build a fast local CLI tool to grep regexes across codebases."
@@ -136,7 +136,7 @@ gate:  Checks existing tools -> ABORT.
 </details>
 
 <details>
-<summary>⚡ Scenario 2: The Tiny Bugfix (<code>Fast Path</code>)</summary>
+<summary>Scenario 2: The Tiny Bugfix (<code>Fast Path</code>)</summary>
 
 ```text
 You:   "Fix the off-by-one bug in src/pagination.ts where page 0 passes."
@@ -147,7 +147,7 @@ build: Writes failing test -> fixes validatePage() -> verifies clean diff -> don
 </details>
 
 <details>
-<summary>🧱 Scenario 3: The Real Product Loop (<code>gate → build → /persona-review</code>)</summary>
+<summary>Scenario 3: The Real Product Loop (<code>gate → build → /persona-review</code>)</summary>
 
 ```text
 You:   "Build a local invoice-reminder CLI for solo freelancers."
@@ -177,28 +177,48 @@ agent: Executes the CLI, spawns 3 isolated personas (First-Time Freelancer, Dead
 ## Under the Hood
 
 <details>
-<summary>🧠 Token & Context Discipline (how Bob cuts cost)</summary>
+<summary>Architecture, Token Budgets &amp; Mechanical CI Enforcement</summary>
 
-- **Inline first, subagents only when profitable**: Small edits stay in the main thread; subagents are reserved for noisy discovery (`~1k+` lines) or `3+` disjoint tracks (`fast/cheap` for sweeps, `primary` for architecture).
-- **Fresh-chat resets over context rot**: Multi-session `T1`/`T2` work tracks Target User, Product Philosophy, Important Files, and slices in `PLAN.md`/`PROGRESS.md`, cleans temp files, and resets cleanly between major slices.
-- **Mechanical budgets**: [scripts/validate-skills.py](scripts/validate-skills.py) enforces `4` skills max, `<= 50` lines per `SKILL.md`, `< 50` lines per reference (`< 100` for `tech-radar.md`), and valid manifests/links.
+Bob follows the 3-stage progressive disclosure model from [agentskills.io](https://agentskills.io) and enforces every budget deterministically in [scripts/validate-skills.py](scripts/validate-skills.py) (see [PLAN.md](PLAN.md) for the authoritative spec):
 
-</details>
-
-<details>
-<summary>⚡ Opt-In Power-User CLI Layer (<code>/setup</code> → Power User)</summary>
-
-Standard setups add **zero** CLI config. Opting into **Power User** during `/setup` checks tools by actually running them (`--version` / `--help` exits `0`) and enables only verified tools past break-even thresholds:
-
-- **[rtk](https://github.com/rtk-ai/rtk)** — compresses noisy `git`, `test`, and `build` output
-- **[@playwright/cli](https://github.com/microsoft/playwright-cli)** — low-token browser E2E checks & screenshots
-- **[@ast-bro/cli](https://github.com/aeroxy/ast-bro)** (`ast-outline` / `ast-bro`) — symbol skeletons on files `>150` lines (`cargo install ast-bro` on Linux)
-- **`rg`**, **`fd`**, **`jq`**, **`yq`** — targeted search & config queries (`>50` lines)
+- **Hard skill & line caps**: Maximum `4` skill directories under `skills/`, `<= 50` lines per `SKILL.md`, `< 50` lines per deep reference (`slice-contract.md`, `ddia-checklist.md`, `power-tools.md`), and `< 100` lines for `tech-radar.md`.
+- **Frontmatter & Codex metadata parity**: `name` must match the directory (`^[a-z0-9]+(-[a-z0-9]+)*$`, `<= 64` chars), `description` `1..1024` chars, and every skill's `agents/openai.yaml` must define `interface.display_name`, `interface.short_description` (`25..64` chars), and `policy.allow_implicit_invocation` matching `disable-model-invocation`.
+- **Link, symlink & manifest parity**: Verifies relative links across skills, references, `README.md`, and `PLAN.md`; checks `.agents/skills/*` symlinks (and rejects orphan entries); enforces 100% skill parity across [skills.sh.json](skills.sh.json) and [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json); and validates `evals/*.yaml` (`PyYAML` in CI) plus `evals/prompt.js` (`node --check`).
+- **Context & subagent discipline**: Main-thread inline execution by default; subagents only for noisy isolation (`~1k+` lines) or `3+` disjoint tracks (`fast/cheap` for discovery/sweeps, `primary` for seams/verdicts); multi-session work tracks `Target User`, `Product Philosophy`, `Important Files`, and slice status in `PLAN.md`/`PROGRESS.md` for clean fresh-chat resets.
 
 </details>
 
 <details>
-<summary>📁 Repo Layout & Contributor Checks</summary>
+<summary>Cross-Harness Portability, Isolation &amp; Installer Design</summary>
+
+| Harness | Project Path | User-Global Path | Explicit-Only Control |
+| :--- | :--- | :--- | :--- |
+| **Antigravity (`agy`)** | `.agents/skills/` | `~/.gemini/config/skills/` | `disable-model-invocation: true` |
+| **Claude Code** | `.claude/skills/` | `~/.claude/skills/` | `disable-model-invocation: true` + marketplace manifest |
+| **Codex / `pi`** | `.agents/skills/` | `~/.agents/skills/` | `agents/openai.yaml` (`allow_implicit_invocation: false`) |
+
+- **Installer mechanics ([scripts/install.sh](scripts/install.sh))**: Clones/pulls into `${XDG_DATA_HOME:-$HOME/.local/share}/bob-the-maker`, symlinks (or copies via `--copy` / automatic fallback if symlinks fail), refuses to overwrite non-symlink directories without `--force`, and verifies `SKILL.md` resolves at every target.
+- **Persona artifact hygiene ([skills/persona-review/SKILL.md](skills/persona-review/SKILL.md))**: Non-technical consumer personas run in isolated fresh contexts receiving only rendered UI, CLI transcripts, URLs, and user-facing docs (explicitly forbidden from reading source files or raw diffs); source/diffs/config are restricted to the Operator/Maintainer persona.
+
+</details>
+
+<details>
+<summary>Opt-In Power-User CLI Layer (<code>/setup</code> → Power User)</summary>
+
+**Standard** setups add zero CLI config. Choosing **Power User** in `/setup` probes each tool by executing `--version` / `--help` (never `PATH` existence alone, catching broken `node` shims or missing native binaries) and enables only verified tools past break-even thresholds:
+
+| Tool | Purpose | Break-Even Threshold | Notes |
+| :--- | :--- | :--- | :--- |
+| `rg` / `fd` | Text & file search | Dirs with `> 15` files | Locate lines first; read targeted ranges |
+| `jq` / `yq` | JSON / YAML queries | Configs `> 50` lines | Read small configs directly |
+| `ast-outline` / `ast-bro` | Symbol outlines | Source files `> 150` lines | `bun add -g @ast-bro/cli` (`cargo install ast-bro` on Linux) |
+| `rtk` | Shell output compression | Broad `git` / `test` / `build` runs | Bypass for raw trace on failing tests |
+| `playwright-cli` | Headless browser E2E | Browser UI smoke & screenshots | Shell CLI avoids MCP schema token overhead |
+
+</details>
+
+<details>
+<summary>Repo Layout, CI Pipeline &amp; Behavioral Evals</summary>
 
 ```text
 .
@@ -207,24 +227,28 @@ Standard setups add **zero** CLI config. Opting into **Power User** during `/set
 ├── assets/banner.jpg                # README hero illustration
 ├── skills.sh.json                   # skills.sh directory groupings
 ├── .claude-plugin/marketplace.json  # Claude Code plugin marketplace manifest
-├── evals/                           # Promptfoo behavioral regression suite
+├── .githooks/pre-commit             # Local pre-commit hook (validator + 15 tests)
+├── .github/workflows/validate.yml   # GitHub Actions CI (Python 3.12 + Node 22 + PyYAML)
+├── evals/
+│   ├── promptfooconfig.yaml         # 10 Promptfoo behavioral regression assertions
+│   └── prompt.js                    # Strips frontmatter and injects system/user prompt
 ├── scripts/
 │   ├── install.sh                   # Zero-Node cross-harness installer & self-check
-│   ├── validate-skills.py           # CI budget, metadata, manifest, link, and eval validator
-│   ├── test_validate_skills.py      # Unit tests for validate-skills.py
-│   └── test_install.py              # Integration tests for install.sh
+│   ├── validate-skills.py           # Budget, metadata, manifest, link, and eval validator
+│   ├── test_validate_skills.py      # 7 unit tests for validate-skills.py
+│   └── test_install.py              # 8 integration tests for install.sh
 └── skills/                          # setup, gate, build, persona-review (+ references/)
 ```
 
 ```bash
-# Run validator + all unit & installer tests (matches GitHub Actions)
+# Run validator + all 15 unit & installer tests (matches GitHub Actions)
 python3 scripts/validate-skills.py
 python3 -m unittest scripts/test_validate_skills.py scripts/test_install.py -v
 
-# Also verify global harness symlinks, companion skills, and Power-User CLIs
+# Also verify global harness symlinks, companion skills, and Power-User CLI runnability
 python3 scripts/validate-skills.py --check-global
 
-# Optional live LLM behavioral evals (requires GOOGLE_API_KEY)
+# Run the 10 Promptfoo behavioral evals (requires GOOGLE_API_KEY; override via -p)
 bunx promptfoo@latest eval -c evals/promptfooconfig.yaml
 
 # Enable tracked pre-commit hook locally
