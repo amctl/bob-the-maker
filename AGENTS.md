@@ -2,6 +2,7 @@
 
 - Architecture & scope rules: see [PLAN.md](PLAN.md).
 - Validate skills before committing: `python3 scripts/validate-skills.py`.
+- Keep upgrades backward compatible (`install.sh --update`, optional `settings.md` defaults) and run tests before releasing.
 
 ## Bob the Maker
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
 import shutil
@@ -199,6 +200,54 @@ class InstallScriptTests(unittest.TestCase):
         )
         self.assertEqual(empty_proc.returncode, 1)
         self.assertIn("no prebuilt SKILL.md files", empty_proc.stderr)
+
+    def test_update_upgrades_copies_and_symlinks_while_protecting_foreign(self) -> None:
+        work = self.base / "upstream-work"
+        shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git"))
+        bare = self.base / "upstream.git"
+        git = shutil.which("git") or "git"
+        subprocess.run([git, "init", "--bare", str(bare)], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "init"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "config", "user.email", "test@example.com"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "config", "user.name", "Test"], check=True, capture_output=True)
+        # Set explicit v1 version so test is independent of repo's current marketplace.json version
+        mp = work / ".claude-plugin" / "marketplace.json"
+        mp_text = mp.read_text(encoding="utf-8")
+        mp_ver = json.loads(mp_text)["version"]
+        mp.write_text(mp_text.replace(f'"{mp_ver}"', '"1.0.0"'), encoding="utf-8")
+        subprocess.run([git, "-C", str(work), "add", "-A"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "commit", "-m", "v1"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "push", str(bare), "HEAD:main"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(bare), "symbolic-ref", "HEAD", "refs/heads/main"], check=True, capture_output=True)
+
+        # Install v1 via --copy
+        v1 = self.run_install("--source", f"file://{bare}", "--copy")
+        self.assertEqual(v1.returncode, 0, v1.stderr)
+        self.assertFalse((self.home / ".agents" / "skills" / "gate").is_symlink())
+
+        # Push v2 bump to upstream
+        mp.write_text(mp.read_text(encoding="utf-8").replace('"1.0.0"', '"1.0.1"'), encoding="utf-8")
+        gate_skill = work / "skills" / "gate" / "SKILL.md"
+        gate_skill.write_text(gate_skill.read_text(encoding="utf-8") + "\n<!-- v1.0.1 -->\n", encoding="utf-8")
+        subprocess.run([git, "-C", str(work), "add", "-A"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "commit", "-m", "v2"], check=True, capture_output=True)
+        subprocess.run([git, "-C", str(work), "push", str(bare), "HEAD:main"], check=True, capture_output=True)
+
+        # Update without --force preserves copies and reports version bump
+        upd = self.run_install("--source", f"file://{bare}", "--update")
+        self.assertEqual(upd.returncode, 0, upd.stderr)
+        self.assertIn("1.0.0 -> 1.0.1", upd.stdout)
+        copied_gate = self.home / ".agents" / "skills" / "gate"
+        self.assertFalse(copied_gate.is_symlink())
+        self.assertIn("<!-- v1.0.1 -->", (copied_gate / "SKILL.md").read_text(encoding="utf-8"))
+
+        # Still refuses to overwrite foreign non-Bob directory even with --update
+        foreign = self.home / ".claude" / "skills" / "gate"
+        foreign.mkdir(parents=True)
+        (foreign / "SKILL.md").write_text("custom gate\n", encoding="utf-8")
+        blocked = self.run_install("--source", f"file://{bare}", "--harness", "claude", "--update")
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertEqual((foreign / "SKILL.md").read_text(encoding="utf-8"), "custom gate\n")
 
 
 if __name__ == "__main__":

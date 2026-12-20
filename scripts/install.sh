@@ -8,6 +8,7 @@ MODE="global"
 HARNESS=""
 COPY_MODE=0
 FORCE=0
+UPDATE_MODE=0
 SOURCE="${BOB_REPO_URL:-$DEFAULT_REPO}"
 WITH_COMPANIONS=""
 
@@ -19,6 +20,7 @@ Usage: install.sh [options]
   --global                Install into user-global harness dirs (default)
   --project               Install into ./.agents/skills in the current project
   --harness NAME          Target harness: gemini | claude | agents | all
+  --update                Update an existing Bob install (preserves symlinks or copies)
   --with-companions       Also install default companions (mattpocock,impeccable)
   --with LIST             Comma-separated companions: mattpocock,impeccable,superpowers,all
   --copy                  Copy skill directories instead of symlinking
@@ -45,6 +47,7 @@ while [[ $# -gt 0 ]]; do
       WITH_COMPANIONS="$2"; shift 2 ;;
     --copy) COPY_MODE=1; shift ;;
     --force) FORCE=1; shift ;;
+    --update) UPDATE_MODE=1; shift ;;
     --source)
       [[ $# -ge 2 ]] || { echo "Error: --source requires a value." >&2; exit 2; }
       SOURCE="$2"; shift 2 ;;
@@ -157,20 +160,35 @@ resolve_targets() {
   fi
 }
 
+read_version() {
+  local manifest="$1/.claude-plugin/marketplace.json"
+  [[ -f "$manifest" ]] || return 0
+  sed -nE 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "$manifest" | head -n 1
+}
+
+is_bob_copy() {
+  local dest="$1"
+  [[ -d "$dest" && -f "$dest/SKILL.md" ]] && grep -qE 'Bob the Maker|build-vs-buy|T0/T1/T2|Persona Review' "$dest/SKILL.md"
+}
+
 install_skill() {
   local src="$1" dest="$2"
+  local use_copy="$COPY_MODE"
   if [[ -L "$dest" ]]; then
     rm -f "$dest"
   elif [[ -e "$dest" ]]; then
     if [[ "$FORCE" -eq 1 ]]; then
       rm -rf "$dest"
+    elif [[ "$UPDATE_MODE" -eq 1 ]] && is_bob_copy "$dest"; then
+      rm -rf "$dest"
+      use_copy=1
     else
       echo "Error: refusing to overwrite existing non-symlink '$dest' (re-run with --force to replace)." >&2
       exit 1
     fi
   fi
 
-  if [[ "$COPY_MODE" -eq 1 ]]; then
+  if [[ "$use_copy" -eq 1 ]]; then
     cp -R "$src" "$dest"
   else
     ln -s "$src" "$dest" 2>/dev/null || cp -R "$src" "$dest"
@@ -217,7 +235,9 @@ install_companion() {
   done
 }
 
+OLD_VERSION="$(read_version "${XDG_DATA_HOME:-$HOME/.local/share}/bob-the-maker")"
 REPO_DIR="$(resolve_git_repo "$SOURCE" "bob-the-maker" "skills/setup/SKILL.md")"
+NEW_VERSION="$(read_version "$REPO_DIR")"
 TARGET_RAW="$(resolve_targets)"
 TARGETS=()
 while IFS= read -r line; do
@@ -242,7 +262,13 @@ if [[ "${#COMPANION_LIST[@]}" -gt 0 ]]; then
   done
 fi
 
-if [[ "$MODE" == "project" ]]; then
+if [[ "$UPDATE_MODE" -eq 1 && -n "$NEW_VERSION" ]]; then
+  if [[ -n "$OLD_VERSION" && "$OLD_VERSION" != "$NEW_VERSION" ]]; then
+    echo "Updated Bob the Maker ($OLD_VERSION -> $NEW_VERSION). Existing configs stay compatible; run /setup only if opting into new features."
+  else
+    echo "Bob the Maker is up to date ($NEW_VERSION). Next: run /setup only if opting into new features."
+  fi
+elif [[ "$MODE" == "project" ]]; then
   echo "Installed in ./.agents/skills. Next: run /setup in this project."
 else
   echo "Installed globally once. Next: run /setup in each project."

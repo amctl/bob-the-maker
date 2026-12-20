@@ -74,6 +74,7 @@ flowchart LR
   - Antigravity (`agy`): `.agents/skills/` (project) and `~/.gemini/config/skills/` (user)
 - **Invocation Portability**: Harnesses handle `disable-model-invocation: true` differently (for example, Codex relies on `agents/openai.yaml` metadata); keeping the total at 4 skills keeps baseline context load tiny everywhere.
 - **Fresh-Context Isolation**: Express `persona-review` as *"run in isolated fresh context (subagent where supported, or standalone fresh session)"* rather than binding to one harness tool or `pi` extension.
+- **Backward-Compatible Upgrades**: New `settings.md` keys must be optional with safe defaults, existing `SKILL.md` commands/flags stay compatible, and `scripts/install.sh --update` must upgrade both symlinked and `--copy` installs without overwriting foreign skills.
 
 ---
 

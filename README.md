@@ -61,6 +61,17 @@ Open any repo in your coding agent and run:
 /setup
 ```
 
+### 4. Updating Existing Installs
+New versions stay backward compatible with existing `AGENTS.md` / `CLAUDE.md` / `settings.md` configs:
+```bash
+# Zero-Node install (updates both symlinks and --copy installs cleanly)
+curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --update
+
+# Or if installed via npx skills / Claude Code plugin:
+npx skills update
+# In Claude Code: /plugin update bob-the-maker@bob-the-maker-marketplace
+```
+
 <details>
 <summary>More install options (npx / bunx, Claude Code plugin, project-local, Windows, manual symlinks)</summary>
 
@@ -231,7 +242,7 @@ Bob follows the 3-stage progressive disclosure model from [agentskills.io](https
 ├── assets/banner.jpg                # README hero illustration
 ├── skills.sh.json                   # skills.sh directory groupings
 ├── .claude-plugin/marketplace.json  # Claude Code plugin marketplace manifest
-├── .githooks/pre-commit             # Local pre-commit hook (validator + 17 tests)
+├── .githooks/pre-commit             # Local pre-commit hook (validator + 18 tests)
 ├── .github/workflows/validate.yml   # GitHub Actions CI (Python 3.12 + Node 22 + PyYAML)
 ├── evals/
 │   ├── promptfooconfig.yaml         # 15 Promptfoo behavioral regression assertions
@@ -240,12 +251,12 @@ Bob follows the 3-stage progressive disclosure model from [agentskills.io](https
 │   ├── install.sh                   # Zero-Node cross-harness installer & self-check
 │   ├── validate-skills.py           # Budget, metadata, manifest, link, and eval validator
 │   ├── test_validate_skills.py      # 8 unit tests for validate-skills.py
-│   └── test_install.py              # 9 integration tests for install.sh
+│   └── test_install.py              # 10 integration tests for install.sh
 └── skills/                          # setup, gate, build, persona-review (+ references/)
 ```
 
 ```bash
-# Run validator + all 17 unit & installer tests (matches GitHub Actions)
+# Run validator + all 18 unit & installer tests (matches GitHub Actions)
 python3 scripts/validate-skills.py
 python3 -m unittest scripts/test_validate_skills.py scripts/test_install.py -v
 
