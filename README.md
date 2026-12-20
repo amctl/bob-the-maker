@@ -42,7 +42,7 @@ Works with **Claude Code**, **Codex**, **Antigravity**, and **pi**.
 
 ## Quick Start
 
-Pick whichever feels easiest — **no Node/Bun required** for Option A or C:
+Pick whichever feels easiest — **no Node/Bun required** for the bash installer or telling your agent:
 
 ### 1. Zero-Node One-Liner *(macOS, Linux, WSL / Git Bash)*
 ```bash
@@ -95,6 +95,9 @@ npx skills add mattpocock/skills
 # Install Bob + default companions (mattpocock, impeccable)
 curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --with-companions
 
+# Or pick specific companions (mattpocock, impeccable, superpowers, all)
+curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --with mattpocock,impeccable,superpowers
+
 # Project-local copy without symlinks
 curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --project --copy
 ```
@@ -118,10 +121,10 @@ Bob is hard-capped at **4 skills** (`<= 50` lines each) so it never bloats your 
 
 | Skill | Trigger | Superpower | Reference |
 | :--- | :--- | :--- | :--- |
-| **[gate](skills/gate/SKILL.md)** | Automatic before builds | Compares landscape pros/cons/audience, asks Control Dial (`auto` defaults vs `deep` design grill), recommends packs | [product-design.md](skills/gate/references/product-design.md) · `Fast Path` + `build anyway` |
+| **[gate](skills/gate/SKILL.md)** | Automatic before builds | Compares landscape pros/cons/audience, asks Control Dial (`auto` defaults vs `deep` design grill), recommends packs, emits `spec_locked` | [product-design.md](skills/gate/references/product-design.md) · `Fast Path` + `build anyway` |
 | **[build](skills/build/SKILL.md)** | Automatic during coding | Picks `T0`/`T1`/`T2`, routes & translates intent across companion packs, checks diff hygiene, loops slices | [tech-radar.md](skills/build/references/tech-radar.md) · [slice-contract.md](skills/build/references/slice-contract.md) · [frameworks.md](skills/build/references/frameworks.md) |
-| **[persona-review](skills/persona-review/SKILL.md)** | `/persona-review` *(or `quick`)* | Runs the real app/CLI first, then critiques from 2–3 isolated user personas *(no code leaks!)* | Outputs `build`-ready `Recommendations` |
-| **[setup](skills/setup/SKILL.md)** | `/setup` *(once per repo)* | Syncs `AGENTS.md` / `CLAUDE.md`, pre-fills optional `settings.md`, wires companion packs & CLIs | [settings.md](skills/setup/references/settings.md) · [power-tools.md](skills/setup/references/power-tools.md) |
+| **[persona-review](skills/persona-review/SKILL.md)** | `/persona-review` *(e.g. `quick`, `4 broad`)* | Runs the real app/CLI first, then critiques from configurable isolated personas (`1–5`, `core`/`balanced`/`broad`, no code leaks!) | Outputs `build`-ready `Recommendations` |
+| **[setup](skills/setup/SKILL.md)** | `/setup` *(once per repo)* | Fast Standard default; optionally pre-fills `~/.config/bob-the-maker/settings.md`, companion packs & CLIs | [settings.md](skills/setup/references/settings.md) · [power-tools.md](skills/setup/references/power-tools.md) |
 
 ```mermaid
 flowchart LR
@@ -212,8 +215,18 @@ Bob follows the 3-stage progressive disclosure model from [agentskills.io](https
 | **Claude Code** | `.claude/skills/` | `~/.claude/skills/` | `disable-model-invocation: true` + marketplace manifest |
 | **Codex / `pi`** | `.agents/skills/` | `~/.agents/skills/` | `agents/openai.yaml` (`allow_implicit_invocation: false`) |
 
-- **Installer mechanics ([scripts/install.sh](scripts/install.sh))**: Clones/pulls into `${XDG_DATA_HOME:-$HOME/.local/share}/bob-the-maker`, symlinks (or copies via `--copy` / automatic fallback if symlinks fail), refuses to overwrite non-symlink directories without `--force`, and verifies `SKILL.md` resolves at every target.
+- **Installer mechanics ([scripts/install.sh](scripts/install.sh))**: Clones/pulls into `${XDG_DATA_HOME:-$HOME/.local/share}/bob-the-maker`, symlinks (or copies via `--copy` / automatic fallback if symlinks fail), supports opt-in `--with-companions` / `--with <list>`, upgrades both symlinks and Bob copies cleanly via `--update` while refusing to overwrite foreign directories without `--force`, and verifies `SKILL.md` resolves at every target.
 - **Persona artifact hygiene ([skills/persona-review/SKILL.md](skills/persona-review/SKILL.md))**: Non-technical consumer personas run in isolated fresh contexts receiving only rendered UI, CLI transcripts, URLs, and user-facing docs (explicitly forbidden from reading source files or raw diffs); source/diffs/config are restricted to the Operator/Maintainer persona.
+
+</details>
+
+<details>
+<summary>Opt-In Settings &amp; Companion Framework Glue (<code>settings.md</code> &amp; <code>frameworks.md</code>)</summary>
+
+**Standard** installs keep zero global preference files and zero extra prompt overhead. When you opt into persistent defaults or multi-framework orchestration:
+
+- **Personal defaults ([settings.md](skills/setup/references/settings.md))**: Store optional cross-repo preferences in `~/.config/bob-the-maker/settings.md` (with optional per-repo override in `docs/agents/settings.md`): `profile` (`standard` | `power-user`), `gate_control` (`auto` | `deep`), `steering_file`, `issue_tracker`, `frameworks`, `ui_preferences`, `stack_preferences`, and persona review tuning (`persona_count: 1-5`, `persona_spread: core | balanced | broad`, `persona_style: specific | exploratory`). `/setup` uses these to pre-fill confirmations and companion setups (`/setup-matt-pocock-skills`, `/impeccable init`).
+- **Companion routing & intent brief ([frameworks.md](skills/build/references/frameworks.md))**: `build` routes specs/TDD to `mattpocock/skills` or `obra/superpowers` (never mixing both planners on the same slice), UI shaping/polish to `pbakaus/impeccable`, and passes a 4-part Intent-Translation Brief (Target User & JTBD, Product Philosophy & Non-Goals, Locked Tier & Slice Scope, Design & Stack Constraints) so downstream packs don't re-ask settled decisions.
 
 </details>
 
