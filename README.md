@@ -79,8 +79,12 @@ npx skills add mattpocock/skills
 /plugin install bob-the-maker@bob-the-maker-marketplace
 ```
 
-**Project-local or copy-only (no symlinks):**
+**Project-local, companion packs, or copy-only (no symlinks):**
 ```bash
+# Install Bob + default companions (mattpocock, impeccable)
+curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --with-companions
+
+# Project-local copy without symlinks
 curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --project --copy
 ```
 
@@ -103,10 +107,10 @@ Bob is hard-capped at **4 skills** (`<= 50` lines each) so it never bloats your 
 
 | Skill | Trigger | Superpower | Reference |
 | :--- | :--- | :--- | :--- |
-| **[gate](skills/gate/SKILL.md)** | Automatic before builds | Checks repo + market, pins target user & **product philosophy**, emits `ABORT` / `PIVOT` / `BUILD` | `Fast Path` + `build anyway` override |
-| **[build](skills/build/SKILL.md)** | Automatic during coding | Picks `T0`/`T1`/`T2`, reads boring defaults, checks hardcoded config/temp files, loops slices | [tech-radar.md](skills/build/references/tech-radar.md) · [slice-contract.md](skills/build/references/slice-contract.md) |
+| **[gate](skills/gate/SKILL.md)** | Automatic before builds | Compares landscape pros/cons/audience, asks Control Dial (`auto` defaults vs `deep` design grill), recommends packs | [product-design.md](skills/gate/references/product-design.md) · `Fast Path` + `build anyway` |
+| **[build](skills/build/SKILL.md)** | Automatic during coding | Picks `T0`/`T1`/`T2`, routes & translates intent across companion packs, checks diff hygiene, loops slices | [tech-radar.md](skills/build/references/tech-radar.md) · [slice-contract.md](skills/build/references/slice-contract.md) · [frameworks.md](skills/build/references/frameworks.md) |
 | **[persona-review](skills/persona-review/SKILL.md)** | `/persona-review` *(or `quick`)* | Runs the real app/CLI first, then critiques from 2–3 isolated user personas *(no code leaks!)* | Outputs `build`-ready `Recommendations` |
-| **[setup](skills/setup/SKILL.md)** | `/setup` *(once per repo)* | Syncs `AGENTS.md` / `CLAUDE.md` and configures **Standard** or **Power User** CLI tools | [power-tools.md](skills/setup/references/power-tools.md) |
+| **[setup](skills/setup/SKILL.md)** | `/setup` *(once per repo)* | Syncs `AGENTS.md` / `CLAUDE.md`, pre-fills optional `settings.md`, wires companion packs & CLIs | [settings.md](skills/setup/references/settings.md) · [power-tools.md](skills/setup/references/power-tools.md) |
 
 ```mermaid
 flowchart LR
@@ -181,7 +185,7 @@ agent: Executes the CLI, spawns 3 isolated personas (First-Time Freelancer, Dead
 
 Bob follows the 3-stage progressive disclosure model from [agentskills.io](https://agentskills.io) and enforces every budget deterministically in [scripts/validate-skills.py](scripts/validate-skills.py) (see [PLAN.md](PLAN.md) for the authoritative spec):
 
-- **Hard skill & line caps**: Maximum `4` skill directories under `skills/`, `<= 50` lines per `SKILL.md`, `< 50` lines per deep reference (`slice-contract.md`, `ddia-checklist.md`, `power-tools.md`), and `< 100` lines for `tech-radar.md`.
+- **Hard skill & line caps**: Maximum `4` skill directories under `skills/`, `<= 50` lines per `SKILL.md`, `< 50` lines per deep reference (`slice-contract.md`, `ddia-checklist.md`, `frameworks.md`, `product-design.md`, `settings.md`, `power-tools.md`), and `< 100` lines for `tech-radar.md`.
 - **Frontmatter & Codex metadata parity**: `name` must match the directory (`^[a-z0-9]+(-[a-z0-9]+)*$`, `<= 64` chars), `description` `1..1024` chars, and every skill's `agents/openai.yaml` must define `interface.display_name`, `interface.short_description` (`25..64` chars), and `policy.allow_implicit_invocation` matching `disable-model-invocation`.
 - **Link, symlink & manifest parity**: Verifies relative links across skills, references, `README.md`, and `PLAN.md`; checks `.agents/skills/*` symlinks (and rejects orphan entries); enforces 100% skill parity across [skills.sh.json](skills.sh.json) and [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json); and validates `evals/*.yaml` (`PyYAML` in CI) plus `evals/prompt.js` (`node --check`).
 - **Context & subagent discipline**: Main-thread inline execution by default; subagents only for noisy isolation (`~1k+` lines) or `3+` disjoint tracks (`fast/cheap` for discovery/sweeps, `primary` for seams/verdicts); multi-session work tracks `Target User`, `Product Philosophy`, `Important Files`, and slice status in `PLAN.md`/`PROGRESS.md` for clean fresh-chat resets.
@@ -227,28 +231,28 @@ Bob follows the 3-stage progressive disclosure model from [agentskills.io](https
 ├── assets/banner.jpg                # README hero illustration
 ├── skills.sh.json                   # skills.sh directory groupings
 ├── .claude-plugin/marketplace.json  # Claude Code plugin marketplace manifest
-├── .githooks/pre-commit             # Local pre-commit hook (validator + 15 tests)
+├── .githooks/pre-commit             # Local pre-commit hook (validator + 17 tests)
 ├── .github/workflows/validate.yml   # GitHub Actions CI (Python 3.12 + Node 22 + PyYAML)
 ├── evals/
-│   ├── promptfooconfig.yaml         # 10 Promptfoo behavioral regression assertions
+│   ├── promptfooconfig.yaml         # 15 Promptfoo behavioral regression assertions
 │   └── prompt.js                    # Strips frontmatter and injects system/user prompt
 ├── scripts/
 │   ├── install.sh                   # Zero-Node cross-harness installer & self-check
 │   ├── validate-skills.py           # Budget, metadata, manifest, link, and eval validator
-│   ├── test_validate_skills.py      # 7 unit tests for validate-skills.py
-│   └── test_install.py              # 8 integration tests for install.sh
+│   ├── test_validate_skills.py      # 8 unit tests for validate-skills.py
+│   └── test_install.py              # 9 integration tests for install.sh
 └── skills/                          # setup, gate, build, persona-review (+ references/)
 ```
 
 ```bash
-# Run validator + all 15 unit & installer tests (matches GitHub Actions)
+# Run validator + all 17 unit & installer tests (matches GitHub Actions)
 python3 scripts/validate-skills.py
 python3 -m unittest scripts/test_validate_skills.py scripts/test_install.py -v
 
 # Also verify global harness symlinks, companion skills, and Power-User CLI runnability
 python3 scripts/validate-skills.py --check-global
 
-# Run the 10 Promptfoo behavioral evals (requires GOOGLE_API_KEY; override via -p)
+# Run the 15 Promptfoo behavioral evals (requires GOOGLE_API_KEY; override via -p)
 bunx promptfoo@latest eval -c evals/promptfooconfig.yaml
 
 # Enable tracked pre-commit hook locally

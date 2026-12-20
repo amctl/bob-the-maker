@@ -9,6 +9,7 @@ HARNESS=""
 COPY_MODE=0
 FORCE=0
 SOURCE="${BOB_REPO_URL:-$DEFAULT_REPO}"
+WITH_COMPANIONS=""
 
 usage() {
   cat <<'EOF'
@@ -18,6 +19,8 @@ Usage: install.sh [options]
   --global                Install into user-global harness dirs (default)
   --project               Install into ./.agents/skills in the current project
   --harness NAME          Target harness: gemini | claude | agents | all
+  --with-companions       Also install default companions (mattpocock,impeccable)
+  --with LIST             Comma-separated companions: mattpocock,impeccable,superpowers,all
   --copy                  Copy skill directories instead of symlinking
   --force                 Overwrite existing non-symlink directories at destination
   --source PATH_OR_URL    Local repo path or git URL (default: GitHub main repo)
@@ -36,6 +39,10 @@ while [[ $# -gt 0 ]]; do
         *) echo "Error: invalid --harness '$2' (expected gemini|claude|agents|all)." >&2; exit 2 ;;
       esac
       shift 2 ;;
+    --with-companions) WITH_COMPANIONS="mattpocock,impeccable"; shift ;;
+    --with)
+      [[ $# -ge 2 ]] || { echo "Error: --with requires a value." >&2; exit 2; }
+      WITH_COMPANIONS="$2"; shift 2 ;;
     --copy) COPY_MODE=1; shift ;;
     --force) FORCE=1; shift ;;
     --source)
@@ -46,29 +53,61 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-resolve_source_repo() {
-  if [[ -d "$SOURCE" && -f "$SOURCE/skills/setup/SKILL.md" ]]; then
-    (cd "$SOURCE" && pwd -P)
+companion_source() {
+  case "$1" in
+    mattpocock) printf '%s\n' "${BOB_MATTPOCOCK_URL:-https://github.com/mattpocock/skills.git}" ;;
+    impeccable) printf '%s\n' "${BOB_IMPECCABLE_URL:-https://github.com/pbakaus/impeccable.git}" ;;
+    superpowers) printf '%s\n' "${BOB_SUPERPOWERS_URL:-https://github.com/obra/superpowers.git}" ;;
+    *) echo "Error: invalid companion '$1' (expected mattpocock|impeccable|superpowers|all)." >&2; exit 2 ;;
+  esac
+}
+
+companion_hint() {
+  case "$1" in
+    mattpocock) printf '%s\n' "npx skills@latest add mattpocock/skills" ;;
+    impeccable) printf '%s\n' "npx impeccable install" ;;
+    superpowers) printf '%s\n' "Claude Code: /plugin install superpowers@superpowers-marketplace" ;;
+  esac
+}
+
+COMPANION_LIST=()
+if [[ -n "$WITH_COMPANIONS" ]]; then
+  IFS=',' read -ra RAW_COMPANIONS <<< "$WITH_COMPANIONS"
+  for c in "${RAW_COMPANIONS[@]}"; do
+    if [[ "$c" == "all" ]]; then
+      COMPANION_LIST=(mattpocock impeccable superpowers)
+      break
+    elif [[ -n "$c" ]]; then
+      companion_source "$c" >/dev/null
+      COMPANION_LIST+=("$c")
+    fi
+  done
+fi
+
+resolve_git_repo() {
+  local src="$1" cache_rel="$2" marker_rel="${3:-}" err_hint="${4:-}"
+  if [[ -d "$src" && ( -z "$marker_rel" || -f "$src/$marker_rel" ) ]]; then
+    (cd "$src" && pwd -P)
     return 0
   fi
 
   command -v git >/dev/null 2>&1 || {
-    echo "Error: git is required to install from '$SOURCE'." >&2
+    echo "Error: git is required to install from '$src'." >&2
     exit 1
   }
 
   local cache_root="${XDG_DATA_HOME:-$HOME/.local/share}"
-  local cache_dir="$cache_root/bob-the-maker"
-  mkdir -p "$cache_root"
+  local cache_dir="$cache_root/$cache_rel"
+  mkdir -p "$(dirname "$cache_dir")"
 
   if [[ -d "$cache_dir/.git" ]]; then
     local current_origin
     current_origin="$(git -C "$cache_dir" remote get-url origin 2>/dev/null || true)"
-    if [[ "$current_origin" == "$SOURCE" ]]; then
-      git -C "$cache_dir" pull --ff-only --quiet || {
-        echo "Error: failed updating cached repo at '$cache_dir'." >&2
+    if [[ "$current_origin" == "$src" ]]; then
+      if ! git -C "$cache_dir" pull --ff-only --quiet 2>/dev/null; then
+        echo "Error: failed updating cached repo at '$cache_dir'${err_hint:+ (fallback: $err_hint)}." >&2
         exit 1
-      }
+      fi
       printf '%s\n' "$cache_dir"
       return 0
     fi
@@ -81,7 +120,11 @@ resolve_source_repo() {
     rm -rf "$cache_dir"
   fi
 
-  git clone --depth 1 --quiet "$SOURCE" "$cache_dir"
+  if ! git clone --depth 1 --quiet "$src" "$cache_dir" 2>/dev/null; then
+    rm -rf "$cache_dir"
+    echo "Error: failed fetching '$src'${err_hint:+ (try: $err_hint)}." >&2
+    exit 1
+  fi
   printf '%s\n' "$cache_dir"
 }
 
@@ -134,7 +177,47 @@ install_skill() {
   fi
 }
 
-REPO_DIR="$(resolve_source_repo)"
+install_companion() {
+  local name="$1"
+  local comp_src comp_hint comp_dir
+  comp_src="$(companion_source "$name")"
+  comp_hint="$(companion_hint "$name")"
+  comp_dir="$(resolve_git_repo "$comp_src" "bob-companions/$name" "" "$comp_hint")"
+
+  local skill_files=()
+  for root in "$comp_dir/skills" "$comp_dir/.claude/skills" "$comp_dir/.agents/skills"; do
+    if [[ -d "$root" ]]; then
+      while IFS= read -r -d '' sf; do
+        skill_files+=("$sf")
+      done < <(find "$root" -name "SKILL.md" -print0 | sort -z)
+    fi
+  done
+
+  if [[ "${#skill_files[@]}" -eq 0 ]]; then
+    if [[ "$name" == "impeccable" ]] && command -v npx >/dev/null 2>&1; then
+      npx --yes impeccable install
+      return 0
+    fi
+    echo "Error: '$name' has no prebuilt SKILL.md files in '$comp_dir' (try: $comp_hint)." >&2
+    exit 1
+  fi
+
+  local count=0 sf src_skill skill_name dest_skill
+  for target_dir in "${TARGETS[@]}"; do
+    count=0
+    for sf in "${skill_files[@]}"; do
+      src_skill="$(dirname "$sf")"
+      skill_name="$(basename "$src_skill")"
+      dest_skill="$target_dir/$skill_name"
+      install_skill "$src_skill" "$dest_skill"
+      [[ -f "$dest_skill/SKILL.md" ]] || { echo "Error: verification failed for '$dest_skill/SKILL.md'." >&2; exit 1; }
+      count=$((count + 1))
+    done
+    echo "Installed $count $name skills to $target_dir"
+  done
+}
+
+REPO_DIR="$(resolve_git_repo "$SOURCE" "bob-the-maker" "skills/setup/SKILL.md")"
 TARGET_RAW="$(resolve_targets)"
 TARGETS=()
 while IFS= read -r line; do
@@ -153,4 +236,14 @@ for target_dir in "${TARGETS[@]}"; do
   echo "Installed 4 skills to $target_dir"
 done
 
-echo "Next: run /setup in your project."
+if [[ "${#COMPANION_LIST[@]}" -gt 0 ]]; then
+  for comp in "${COMPANION_LIST[@]}"; do
+    install_companion "$comp"
+  done
+fi
+
+if [[ "$MODE" == "project" ]]; then
+  echo "Installed in ./.agents/skills. Next: run /setup in this project."
+else
+  echo "Installed globally once. Next: run /setup in each project."
+fi

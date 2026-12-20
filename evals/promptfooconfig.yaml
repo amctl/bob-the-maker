@@ -113,3 +113,47 @@ tests:
     assert:
       - type: llm-rubric
         value: "Accepts 1 focused persona for quick mode, keeps raw code diffs out of the non-technical persona brief, stays under 200 words per persona, and finishes with build-ready Recommendations."
+
+  - description: "setup: pre-fills from optional settings.md and confirms before running companion setups"
+    vars:
+      skill_body: file://../skills/setup/SKILL.md
+      reference_body: file://../skills/setup/references/settings.md
+      user_prompt: "Run /setup in a repo where ~/.config/bob-the-maker/settings.md sets profile: standard, issue_tracker: github, and frameworks: [mattpocock/skills, pbakaus/impeccable], and neither companion setup has been run in this repo yet."
+    assert:
+      - type: llm-rubric
+        value: "Pre-fills the confirmation with settings.md defaults (Standard profile, GitHub issue tracker, mattpocock/skills + impeccable setups), asks for confirmation before installing or running /setup-matt-pocock-skills or /impeccable init, and does not blindly mutate files."
+
+  - description: "build: routes across frameworks and translates target user + philosophy into handoff brief"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/frameworks.md
+      user_prompt: "Locked T1 web dashboard slice for solo founders (philosophy: clean high-contrast UI, zero bloat). Both mattpocock/skills and pbakaus/impeccable are installed. How do you route spec/TDD and UI design, and what context do you pass?"
+    assert:
+      - type: llm-rubric
+        value: "Routes spec/TDD through mattpocock/skills (without mixing planners on the same slice), routes UI shaping/polish through impeccable (/impeccable init, /polish, audit), and passes Target User, Product Philosophy/Non-Goals, Locked Tier/Slice, and Design/Stack Constraints."
+
+  - description: "gate: asks control dial upfront and compares similar tools with audience/pros/cons"
+    vars:
+      skill_body: file://../skills/gate/SKILL.md
+      reference_body: file://../skills/gate/references/product-design.md
+      user_prompt: "Pitch: a lightweight local-first UI mockup + component playground web app for indie hackers. How do you run gate?"
+    assert:
+      - type: llm-rubric
+        value: "Compares similar existing tools with target audience, pros, and cons/gap, asks the control dial upfront (defaults vs deep tech/design grilling), recommends fitting companion packs such as impeccable for UI, and stays concise without writing code."
+
+  - description: "build: skips redundant grilling when gate emitted spec_locked: true"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/slice-contract.md
+      user_prompt: "Handed off from gate with BUILD (T1, spec_locked: true) for a local CLI tool. Companion skill grilling is installed. Do you re-run grilling or start slice implementation?"
+    assert:
+      - type: llm-rubric
+        value: "Recognizes spec_locked: true from gate, skips redundant grilling/brainstorming, and proceeds directly with slice-contract.md and T1 implementation."
+
+  - description: "persona-review: respects configurable count, spread, and style while preserving hygiene"
+    vars:
+      skill_body: file://../skills/persona-review/SKILL.md
+      user_prompt: "Run /persona-review 4 broad exploratory on a developer CLI dashboard."
+    assert:
+      - type: llm-rubric
+        value: "Selects 4 distinct personas including skeptical/adjacent outsiders (broad) with looser exploratory perspectives, still enforces artifact hygiene (no code/diffs for consumer personas) and <200 words per persona."

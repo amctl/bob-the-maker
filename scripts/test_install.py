@@ -133,6 +133,73 @@ class InstallScriptTests(unittest.TestCase):
         self.assertEqual(no_git.returncode, 1)
         self.assertIn("git is required", no_git.stderr)
 
+    def test_with_companions_installs_nested_and_flat_packs(self) -> None:
+        mp_repo = self.base / "mock-mattpocock"
+        (mp_repo / "skills" / "engineering" / "tdd").mkdir(parents=True)
+        (mp_repo / "skills" / "engineering" / "tdd" / "SKILL.md").write_text("# TDD\n", encoding="utf-8")
+        sp_repo = self.base / "mock-superpowers"
+        (sp_repo / "skills" / "brainstorming").mkdir(parents=True)
+        (sp_repo / "skills" / "brainstorming" / "SKILL.md").write_text("# Brainstorming\n", encoding="utf-8")
+        imp_repo = self.base / "mock-impeccable"
+        (imp_repo / ".claude" / "skills" / "impeccable").mkdir(parents=True)
+        (imp_repo / ".claude" / "skills" / "impeccable" / "SKILL.md").write_text("# Impeccable\n", encoding="utf-8")
+
+        proc = self.run_install(
+            "--source",
+            str(ROOT),
+            "--with",
+            "all",
+            env_extra={
+                "BOB_MATTPOCOCK_URL": str(mp_repo),
+                "BOB_SUPERPOWERS_URL": str(sp_repo),
+                "BOB_IMPECCABLE_URL": str(imp_repo),
+            },
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for name in ("tdd", "brainstorming", "impeccable", *SKILLS):
+            self.assertTrue((self.home / ".agents" / "skills" / name / "SKILL.md").is_file(), f"missing {name}")
+
+        bad_comp = self.run_install("--source", str(ROOT), "--with", "bogus")
+        self.assertEqual(bad_comp.returncode, 2)
+        self.assertIn("invalid companion", bad_comp.stderr)
+
+        fresh_home = self.base / "fresh-home"
+        fresh_home.mkdir()
+        no_mutation = subprocess.run(
+            [shutil.which("bash") or "/bin/bash", str(INSTALL_SH), "--source", str(ROOT), "--with", "bogus"],
+            cwd=str(self.project),
+            env={**os.environ, "HOME": str(fresh_home), "XDG_DATA_HOME": str(fresh_home / ".local" / "share")},
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(no_mutation.returncode, 2)
+        self.assertFalse((fresh_home / ".agents").exists())
+
+        bad_remote = self.run_install(
+            "--source",
+            str(ROOT),
+            "--with",
+            "mattpocock",
+            env_extra={"BOB_MATTPOCOCK_URL": "file:///nonexistent-companion-repo"},
+        )
+        self.assertEqual(bad_remote.returncode, 1)
+        self.assertIn("npx skills@latest add mattpocock/skills", bad_remote.stderr)
+        self.assertNotIn("impeccable", bad_remote.stderr)
+        self.assertNotIn("fatal:", bad_remote.stderr)
+
+        empty_comp = self.base / "empty-comp"
+        empty_comp.mkdir()
+        empty_proc = self.run_install(
+            "--source",
+            str(ROOT),
+            "--with",
+            "superpowers",
+            env_extra={"BOB_SUPERPOWERS_URL": str(empty_comp)},
+        )
+        self.assertEqual(empty_proc.returncode, 1)
+        self.assertIn("no prebuilt SKILL.md files", empty_proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

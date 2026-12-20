@@ -9,7 +9,7 @@ Turn a locked scope into working, consumer-ready software with minimal tokens an
 
 ## 1. Classify the Tier
 
-State the tier (`T0`, `T1`, or `T2`) and a one-line rationale before writing code. For `T1`/`T2`, route ambiguous requirements through `grilling` / `to-spec` if installed, and load [references/slice-contract.md](references/slice-contract.md) (including its inline-first subagent & model-tiering rules when splitting work).
+State the tier (`T0`, `T1`, or `T2`) and a one-line rationale before writing code. For `T1`/`T2`, skip redundant `grilling`/`brainstorming` if `gate` emitted `spec_locked: true`; otherwise route ambiguous requirements through `grilling` / `to-spec` (or `superpowers`) if installed, and load [references/slice-contract.md](references/slice-contract.md) (including inline-first subagent & model-tiering rules). When routing or translating user intent across companion frameworks (`mattpocock/skills`, `superpowers`, `impeccable`), consult [references/frameworks.md](references/frameworks.md).
 
 - **`T0` Spike**: Throwaway vertical slice answering one feasibility or UX question. Route to `prototype` if installed, else build the smallest runnable path directly.
 - **`T1` Boring Monolith (Default)**: Production-grade single-deploy app (`0–10k` users). Design deep modules (`codebase-design` if installed), build test-first slices (`tdd` / `implement` if installed, else write failing tests first), and close with `code-review` (when installed in a git repo, else self-review).

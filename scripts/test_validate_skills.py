@@ -95,6 +95,16 @@ class ValidateSkillsTests(unittest.TestCase):
         self.assertTrue(any("No user-global skill dirs found" in n for n in notes), notes)
         self.assertTrue(any("Power-user CLI (rg):" in n for n in notes), notes)
 
+    def test_reference_line_budgets_and_broken_links_checked(self) -> None:
+        settings_ref = self.repo / "skills" / "setup" / "references" / "settings.md"
+        settings_ref.unlink()
+        errs = MOD.validate()
+        self.assertTrue(any("broken relative link 'references/settings.md'" in e for e in errs), errs)
+
+        settings_ref.write_text("# Settings\n" + ("line\n" * 50), encoding="utf-8")
+        errs = MOD.validate()
+        self.assertTrue(any("settings.md:" in e and "exceeds <50 line budget" in e for e in errs), errs)
+
 
 if __name__ == "__main__":
     unittest.main()

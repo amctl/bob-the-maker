@@ -163,17 +163,11 @@ def validate() -> list[str]:
             elif entry.is_symlink() and not entry.exists():
                 errors.append(f"{entry.relative_to(ROOT)}: broken symlink")
 
-    required_refs = {
-        SKILLS_DIR / "build" / "references" / "tech-radar.md",
-        SKILLS_DIR / "build" / "references" / "slice-contract.md",
-        SKILLS_DIR / "build" / "references" / "ddia-checklist.md",
-        SKILLS_DIR / "setup" / "references" / "power-tools.md",
-    }
-    discovered_refs = set(SKILLS_DIR.glob("*/references/*.md"))
-    for missing_ref in sorted(required_refs - discovered_refs):
-        errors.append(f"{missing_ref.relative_to(ROOT)}: missing")
+    discovered_refs = sorted(SKILLS_DIR.glob("*/references/*.md"))
+    if not discovered_refs:
+        errors.append("no reference docs found under skills/*/references/")
 
-    for ref_path in sorted(discovered_refs):
+    for ref_path in discovered_refs:
         ref_text = ref_path.read_text(encoding="utf-8")
         limit = 100 if ref_path.name == "tech-radar.md" else 50
         line_count = len(ref_text.splitlines())

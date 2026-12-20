@@ -1,6 +1,6 @@
 ---
 name: persona-review
-description: Run on-demand milestone critiques from 2-3 distinct target-user personas (or 1 in quick mode) in isolated contexts.
+description: Run on-demand milestone critiques from configurable target-user personas (default 2-3, or 1 in quick mode) in isolated contexts.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,9 @@ Test the product through fresh eyes grounded in real end-user behavior and goals
 
 When a runnable app, CLI, or endpoint exists, execute or browse the real entry point first — capturing CLI transcripts, HTTP responses, or UI renders/screenshots before spawning reviews.
 
-Pick **2–3 genuinely distinct personas** grounded in the product's actual consumers (for example: *First-Time Non-Technical User*, *Power User on a Deadline*, *Skeptical Operator Maintaining It*). If the user explicitly asks for `quick` mode or names one persona, run **1** focused persona instead. State each persona's specific goal.
+Read optional `persona_count` (`1–5`, default `2–3`), `persona_spread` (`core` | `balanced` [default] | `broad`), and `persona_style` (`specific` [default] | `exploratory`) from `~/.config/bob-the-maker/settings.md` (or `docs/agents/settings.md`), overriding inline when asked (e.g., `quick` -> `1`, `/persona-review 4 broad`, or naming a persona):
+- **Spread**: `core` stays tightly inside the target user base; `balanced` pairs core users with a first-time/operator view; `broad` adds skeptical/adjacent outsiders.
+- **Style**: `specific` gives each persona concrete constraints and a goal; `exploratory` uses looser open-ended perspectives. State each persona's goal.
 
 ## 2. Isolate & Sanitize Artifacts
 
