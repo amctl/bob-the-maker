@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "bob-the-maker-marketplace",
+  "version": "0.2.0",
+  "description": "Token-frugal, skeptical product and engineering skills (gate, build, persona-review, setup) for coding agents.",
+  "owner": {
+    "name": "amctl"
+  },
+  "plugins": [
+    {
+      "name": "bob-the-maker",
+      "description": "4-skill wedge: adversarial pre-build gate, T0/T1/T2 scope-locked builder, isolated persona UX reviews, and repo setup.",
+      "source": "./",
+      "skills": [
+        "./skills/setup",
+        "./skills/gate",
+        "./skills/build",
+        "./skills/persona-review"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Bob Gate"
+  short_description: "Stress-test ideas and build-vs-buy before code"
+
+policy:
+  allow_implicit_invocation: true

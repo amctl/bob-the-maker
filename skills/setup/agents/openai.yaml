@@ -1,0 +1,6 @@
+interface:
+  display_name: "Bob Setup"
+  short_description: "Configure Bob the Maker skills and paths"
+
+policy:
+  allow_implicit_invocation: false

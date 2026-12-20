@@ -1,0 +1,6 @@
+interface:
+  display_name: "Bob Build"
+  short_description: "Route T0/T1/T2 workflow and enforce scope lock"
+
+policy:
+  allow_implicit_invocation: true

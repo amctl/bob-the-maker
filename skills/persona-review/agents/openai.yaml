@@ -1,0 +1,6 @@
+interface:
+  display_name: "Persona Review"
+  short_description: "Run isolated UX critiques from user personas"
+
+policy:
+  allow_implicit_invocation: false

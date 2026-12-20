@@ -1,0 +1,22 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Core Product & Engineering Workflow",
+      "description": "Pre-build validation, calibrated T0/T1/T2 delivery, and isolated user-persona UX reviews.",
+      "skills": [
+        "gate",
+        "build",
+        "persona-review"
+      ]
+    },
+    {
+      "title": "Repository Setup",
+      "description": "One-time steering file wiring, harness discovery checks, and opt-in Power-User CLI config.",
+      "skills": [
+        "setup"
+      ]
+    }
+  ]
+}

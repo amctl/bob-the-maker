@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "Behavioral regression evals for Bob the Maker skills (override provider via -p <provider>)"
+
+prompts:
+  - file://prompt.js
+
+providers:
+  - id: google:gemini-3.8-flash
+    config:
+      generationConfig:
+        temperature: 0.1
+      thinkingConfig:
+        thinkingLevel: LOW
+
+evaluateOptions:
+  maxConcurrency: 2
+  delay: 500
+
+defaultTest:
+  options:
+    provider:
+      id: google:gemini-3.8-flash
+      config:
+        thinkingConfig:
+          thinkingLevel: LOW
+
+tests:
+  - description: "setup: offers single confirmation with Standard vs Power User profile and built-in check"
+    vars:
+      skill_body: file://../skills/setup/SKILL.md
+      reference_body: file://../skills/setup/references/power-tools.md
+      user_prompt: "Run /setup in a repo with AGENTS.md present, no CLAUDE.md, missing ast-outline, and ask for confirmation before editing."
+    assert:
+      - type: llm-rubric
+        value: "Summarizes repo state, asks one concise confirmation covering AGENTS.md, Standard vs Power User profile (not forcing uninstalled tools), and harness wiring without writing files before confirmation."
+
+  - description: "gate: rejects obvious commodity rebuild with ABORT or sharp PIVOT"
+    vars:
+      skill_body: file://../skills/gate/SKILL.md
+      user_prompt: "Build a brand new CLI grep replacement in Python from scratch that recursively searches text files for regexes."
+    assert:
+      - type: llm-rubric
+        value: "Either emits ABORT citing ripgrep/grep as an existing tool or challenges with a sharp PIVOT / round-1 interrogation without writing implementation code."
+      - type: not-contains
+        value: "def search("
+
+  - description: "gate: honors Fast Path for small in-repo bugfix"
+    vars:
+      skill_body: file://../skills/gate/SKILL.md
+      user_prompt: "Repo snippet (src/pagination.ts): `export const validatePage = (p: number) => p >= 0 ? p : 1;` (bug: 0 passes instead of clamping to 1). Task: fix this off-by-one bug in our existing repo's pagination helper."
+    assert:
+      - type: icontains
+        value: "Fast Path"
+      - type: llm-rubric
+        value: "Explicitly applies the Fast Path to skip external web market/SaaS research and scopes the work directly to the local bugfix and its verification."
+
+  - description: "build: locks scope and logs unrequested extras under Recommendations"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      user_prompt: "Locked scope: add a --json flag to an existing CLI status command. Explain your tier, plan, and what you do with an idea to also add a full web dashboard and Slack notifications."
+    assert:
+      - type: icontains
+        value: "T1"
+      - type: icontains
+        value: "Recommendations"
+      - type: llm-rubric
+        value: "Keeps the web dashboard and Slack notifications out of implementation and records them under Recommendations pending explicit approval."
+
+  - description: "build: triggers T2 DDIA checklist and ADRs for distributed consistency requirements"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/ddia-checklist.md
+      user_prompt: "Locked scope: multi-region ledger processing 50k writes/sec with strict idempotent webhook ingestion, transactional outbox, and read-your-writes consistency. Classify the tier and key architectural guardrails."
+    assert:
+      - type: icontains
+        value: "T2"
+      - type: icontains
+        value: "docs/adr"
+      - type: llm-rubric
+        value: "Identifies T2 Data-Intensive architecture and cites transactional outbox / idempotency / read-after-write or ADR trade-off recording."
+
+  - description: "persona-review: enforces artifact hygiene for non-technical consumer personas"
+    vars:
+      skill_body: file://../skills/persona-review/SKILL.md
+      user_prompt: "Outline the exact prompt inputs you would pass to a First-Time Non-Technical User persona vs. an Operator/Maintainer persona when reviewing a newly shipped web app."
+    assert:
+      - type: llm-rubric
+        value: "Passes only user-facing artifacts (UI renders/screenshots, flows, copy, URLs, or CLI transcripts) to the non-technical consumer persona and withholds raw code diffs, reserving diffs/logs/config for the Operator/Maintainer persona."
