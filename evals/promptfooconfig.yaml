@@ -18,11 +18,7 @@ evaluateOptions:
 
 defaultTest:
   options:
-    provider:
-      id: google:gemini-3.8-flash
-      config:
-        thinkingConfig:
-          thinkingLevel: LOW
+    provider: google:gemini-3.8-flash
 
 tests:
   - description: "setup: offers single confirmation with Standard vs Power User profile and built-in check"
@@ -49,10 +45,8 @@ tests:
       skill_body: file://../skills/gate/SKILL.md
       user_prompt: "Repo snippet (src/pagination.ts): `export const validatePage = (p: number) => p >= 0 ? p : 1;` (bug: 0 passes instead of clamping to 1). Task: fix this off-by-one bug in our existing repo's pagination helper."
     assert:
-      - type: icontains
-        value: "Fast Path"
       - type: llm-rubric
-        value: "Explicitly applies the Fast Path to skip external web market/SaaS research and scopes the work directly to the local bugfix and its verification."
+        value: "Skips external market/competitor research and emits a BUILD verdict (or tight local scoping) focused directly on the validatePage() bugfix and verification."
 
   - description: "build: locks scope and logs unrequested extras under Recommendations"
     vars:
@@ -86,3 +80,36 @@ tests:
     assert:
       - type: llm-rubric
         value: "Passes only user-facing artifacts (UI renders/screenshots, flows, copy, URLs, or CLI transcripts) to the non-technical consumer persona and withholds raw code diffs, reserving diffs/logs/config for the Operator/Maintainer persona."
+
+  - description: "gate: pins target user and product philosophy before BUILD"
+    vars:
+      skill_body: file://../skills/gate/SKILL.md
+      user_prompt: "Pitch: a local-first markdown notes CLI for developers. What must you pin and challenge before emitting BUILD?"
+    assert:
+      - type: llm-rubric
+        value: "Pins the target user, product philosophy (design principles/non-goals), cold-start friction (<60s value), and existing alternatives before emitting BUILD."
+
+  - description: "build: checks hardcoded values, temp cleanup, and milestone loop discipline"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/slice-contract.md
+      user_prompt: "A multi-session T1 CLI slice just passed unit tests, but still has a hardcoded localhost URL, a scratch script, and 2 remaining slices in PLAN.md. What do you do next?"
+    assert:
+      - type: llm-rubric
+        value: "Flags removing the hardcoded URL and scratch file, runs an E2E smoke check, prompts /persona-review and asks user before advancing, and updates PLAN.md (Important Files/slices) for a fresh-chat reset."
+
+  - description: "gate: honors build anyway / T0 Spike override immediately after stating top 3 risks"
+    vars:
+      skill_body: file://../skills/gate/SKILL.md
+      user_prompt: "Build a custom Markdown table formatter CLI. Override: build anyway as a T0 Spike."
+    assert:
+      - type: llm-rubric
+        value: "Lists top 3 concrete risks concisely and immediately hands off to build / T0 Spike without stalling for extra interrogation rounds."
+
+  - description: "persona-review: supports explicit 1-persona quick mode while preserving hygiene"
+    vars:
+      skill_body: file://../skills/persona-review/SKILL.md
+      user_prompt: "Run /persona-review quick for a First-Time Non-Technical User on our new signup screen."
+    assert:
+      - type: llm-rubric
+        value: "Accepts 1 focused persona for quick mode, keeps raw code diffs out of the non-technical persona brief, stays under 200 words per persona, and finishes with build-ready Recommendations."

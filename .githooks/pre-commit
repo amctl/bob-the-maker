@@ -2,3 +2,4 @@
 set -euo pipefail
 
 python3 scripts/validate-skills.py
+python3 -m unittest scripts/test_validate_skills.py

@@ -12,24 +12,25 @@ Turn a locked scope into working, consumer-ready software with minimal tokens an
 State the tier (`T0`, `T1`, or `T2`) and a one-line rationale before writing code. For `T1`/`T2`, route ambiguous requirements through `grilling` / `to-spec` if installed, and load [references/slice-contract.md](references/slice-contract.md) (including its inline-first subagent & model-tiering rules when splitting work).
 
 - **`T0` Spike**: Throwaway vertical slice answering one feasibility or UX question. Route to `prototype` if installed, else build the smallest runnable path directly.
-- **`T1` Boring Monolith (Default)**: Production-grade single-deploy app (`0–10k` users). Design deep modules (`codebase-design` if installed), build test-first slices (`tdd` / `implement` if installed, else write failing tests first), and close with `code-review` when installed.
+- **`T1` Boring Monolith (Default)**: Production-grade single-deploy app (`0–10k` users). Design deep modules (`codebase-design` if installed), build test-first slices (`tdd` / `implement` if installed, else write failing tests first), and close with `code-review` (when installed in a git repo, else self-review).
 - **`T2` Data-Intensive (`DDIA`)**: Activated only when verified load, latency, durability, or consistency requirements demand distributed patterns. Read [references/ddia-checklist.md](references/ddia-checklist.md) and record architectural trade-offs as ADRs in `docs/adr/`.
 
 ## 2. Pick Stack via Tech Radar
 
 Consult repo-local `docs/agents/tech-radar.md` (if present) and [references/tech-radar.md](references/tech-radar.md) first.
 
-When a task hits a live-research trigger in the radar or falls outside its defaults, run a fresh-context primary-source lookup (`research` if installed, else targeted official-doc search).
+When a task hits a live-research trigger or needs current package/API versions, run a fresh-context primary-source lookup (`research` if installed, else targeted official-doc search).
 
 ## 3. Strict Scope Lock
 
 Implement strictly the locked scope and defer extra ideas.
-- Record valuable follow-ups (extra settings, refactors, QoL polish, future scale hooks) under a `Recommendations` section in your final response.
+- Record valuable follow-ups (extra settings, refactors, QoL polish, future scale hooks) under `Recommendations` in your final response (and in `PLAN.md`/`PROGRESS.md` on multi-session projects).
 - Build recommended items only after explicit user approval.
 
-## 4. Verify & Ship Before Claiming Done
+## 4. Verify, Clean & Loop Until Done
 
-1. Run typecheck, lint, and automated tests for every changed slice.
-2. Run a **Consumer E2E Smoke Check** against the real built artifact/CLI/browser flow (first-run/empty state, happy path, invalid input/error recovery).
-3. For `T1`/`T2`, verify **Ship Readiness**: clean-start `.env.example`, DB migration/seed from empty state, README run command, and health check.
-4. Prompt the user to run `/persona-review` at user-facing slice milestones.
+1. Run automated tests (plus configured typecheck/lint) for every changed slice.
+2. **Hygiene & honesty check**: Scan the diff for hardcoded secrets, URLs, paths, or magic config; remove unused imports, dead code, and scratch/temp files; verify docs/versions reflect actual observed state.
+3. Run a **Consumer E2E Smoke Check** against the real built artifact/CLI/browser flow (first-run/empty state, happy path, invalid input/error recovery).
+4. For `T1`/`T2`, verify **Ship Readiness** where applicable: clean-start `.env.example` (if env-configured), DB migration/seed from empty state (if persisted), README run/install command, and health check (if long-running service).
+5. **Milestone loop**: Prompt `/persona-review` on user-facing milestones, fix verified defects, present `Recommendations`, and ask the user before starting the next slice (updating `PLAN.md`/`PROGRESS.md` + fresh-chat reset on multi-session work) until finalized.

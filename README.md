@@ -26,9 +26,9 @@ flowchart LR
     P -->|"Approved Slices"| B
 ```
 
-1. **[gate](skills/gate/SKILL.md)** *(automatic before new builds)*: Checks your repo and existing open-source/SaaS tools first, challenges cold-start friction (`<60s` first-time user value) in at most 2 rounds, and emits `ABORT`, `PIVOT`, or `BUILD`. Includes a **Fast Path** that skips web market searches for small in-repo fixes, plus an immediate `build anyway` / `T0 Spike` override.
-2. **[build](skills/build/SKILL.md)** *(automatic during implementation)*: Classifies the task into `T0`, `T1`, or `T2`, picks boring defaults from [tech-radar.md](skills/build/references/tech-radar.md), logs unrequested extras under `Recommendations` instead of sneaking them into your diff, and requires a real **Consumer E2E Smoke Check** and **Ship Readiness** verification before claiming done.
-3. **[persona-review](skills/persona-review/SKILL.md)** *(user-invoked via `/persona-review`)*: Drives the runnable app/CLI first, then launches 2–3 isolated fresh-context reviews from distinct user perspectives. Non-technical consumer personas see only rendered UI/CLI flows—never raw code diffs—so they critique the actual product experience.
+1. **[gate](skills/gate/SKILL.md)** *(automatic before new builds)*: Checks your repo and existing open-source/SaaS tools first, pins the target user and **product philosophy**, challenges cold-start friction (`<60s` first-time user value) in at most 2 rounds, and emits `ABORT`, `PIVOT`, or `BUILD`. Includes a **Fast Path** that skips web market searches for small in-repo fixes, plus an immediate `build anyway` / `T0 Spike` override.
+2. **[build](skills/build/SKILL.md)** *(automatic during implementation)*: Classifies the task into `T0`, `T1`, or `T2`, picks boring defaults from [tech-radar.md](skills/build/references/tech-radar.md) (researching current package/API versions when needed), logs unrequested extras under `Recommendations` instead of sneaking them into your diff, checks for hardcoded values/temp files, verifies a **Consumer E2E Smoke Check** and applicable **Ship Readiness** checks, and loops milestones with `/persona-review` until finalized.
+3. **[persona-review](skills/persona-review/SKILL.md)** *(user-invoked via `/persona-review`)*: Drives the runnable app/CLI first, then launches 2–3 isolated fresh-context reviews from distinct user perspectives (or 1 in explicit quick mode). Non-technical consumer personas see only rendered UI/CLI flows or user-facing docs—never raw code diffs—so they critique the actual product experience.
 4. **[setup](skills/setup/SKILL.md)** *(user-invoked once via `/setup`)*: Wires steering rules (`AGENTS.md` or `CLAUDE.md`), checks companion skills and symlinks, and lets you choose between **Standard** (zero extra CLI config) or **Power User** (opt-in threshold-gated tools).
 
 ### What a Session Looks Like
@@ -56,7 +56,7 @@ Bob enforces token economy mechanically via [scripts/validate-skills.py](scripts
 | Tier | When to Use | What Loads | Verification Bar |
 | :--- | :--- | :--- | :--- |
 | **`T0` Spike** | Settle a feasibility or UX question fast | Minimal inline slice (`prototype` if installed) | Smallest runnable path proves/disproves the question |
-| **`T1` Boring Monolith** *(Default)* | Standard apps & CLIs (`0–10k` users) | [tech-radar.md](skills/build/references/tech-radar.md) + [slice-contract.md](skills/build/references/slice-contract.md) | Unit/seam tests + Consumer E2E Smoke Check + Ship Readiness (`.env.example`, clean seed, README command, health check) |
+| **`T1` Boring Monolith** *(Default)* | Standard apps & CLIs (`0–10k` users) | [tech-radar.md](skills/build/references/tech-radar.md) + [slice-contract.md](skills/build/references/slice-contract.md) | Unit/seam tests + diff hygiene (no hardcoded config/temp files) + Consumer E2E Smoke Check + applicable Ship Readiness (`.env.example`, seed, README command, health check) |
 | **`T2` Data-Intensive** | Verified high throughput, replication, or strict consistency needs | `T1` + [ddia-checklist.md](skills/build/references/ddia-checklist.md) + `docs/adr/` | Fault, idempotency, outbox, and rollback verification |
 
 ### Token & Context Discipline
@@ -70,15 +70,20 @@ Bob enforces token economy mechanically via [scripts/validate-skills.py](scripts
 
 *(Note: the GitHub repository is `amctl/bob-the-maker`, regardless of your local directory name.)*
 
-### Quick Start (`npx` or `bunx`)
+### Quick Start (`npx`, `bunx`, or `git clone`)
 ```bash
-# Install from GitHub
+# Install from GitHub (requires Node/npm or Bun)
 npx skills add amctl/bob-the-maker
 # bunx skills add amctl/bob-the-maker
 
 # Optional: recommended companion skills (built-in fallbacks work if omitted)
 npx skills add mattpocock/skills
 # bunx skills add mattpocock/skills
+```
+
+No `npx`/`bunx`? Clone and symlink directly without Node/Bun (see [Manual Symlinks & Harness Paths](#manual-symlinks--harness-paths) for other harnesses):
+```bash
+git clone https://github.com/amctl/bob-the-maker.git && ln -sfn "$PWD/bob-the-maker/skills/"* ~/.gemini/config/skills/
 ```
 
 Or install from a local clone:
@@ -132,7 +137,9 @@ If you opt into the **Power User** profile during `/setup`, these tools cut toke
 ├── skills.sh.json                   # skills.sh directory groupings
 ├── .claude-plugin/marketplace.json  # Claude Code plugin marketplace manifest
 ├── evals/                           # Promptfoo behavioral regression suite
-├── scripts/validate-skills.py       # CI budget, metadata, manifest, link, and eval validator
+├── scripts/
+│   ├── validate-skills.py           # CI budget, metadata, manifest, link, and eval validator
+│   └── test_validate_skills.py      # Unit tests for validate-skills.py
 └── skills/
     ├── setup/                       # /setup skill + references/power-tools.md
     ├── gate/                        # Pre-build adversarial gate + Fast Path
@@ -149,13 +156,14 @@ Every push and pull request runs [validate.yml](.github/workflows/validate.yml):
 ```bash
 # Validate skill budgets, frontmatter, Codex metadata, links, symlinks, and eval paths
 python3 scripts/validate-skills.py
+python3 -m unittest scripts/test_validate_skills.py -v
 
 # Also inspect user-global harness symlinks, companion skills, and Power-User CLIs
 python3 scripts/validate-skills.py --check-global
 
-# Optional behavioral regression evals (uses GEMINI_API_KEY by default; override via -p)
+# Optional behavioral regression evals (requires GOOGLE_API_KEY; override provider via -p)
 bunx promptfoo@latest eval -c evals/promptfooconfig.yaml
-# npx promptfoo@latest eval -c evals/promptfooconfig.yaml -p google:gemini-3.5-flash-lite
+# npx promptfoo@latest eval -c evals/promptfooconfig.yaml -p openai:gpt-5-mini
 
 # Enable the tracked pre-commit hook locally
 git config core.hooksPath .githooks

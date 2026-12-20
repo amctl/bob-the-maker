@@ -11,9 +11,9 @@ Skip formatting-only tools (`bat`, `eza`, `delta`) that add ANSI/layout noise. C
 | Text search | `rg` | `grep` | OS package manager (`ripgrep`) |
 | File search | `fd` | `find` | OS package manager (`fd`) |
 | JSON / YAML query | `jq` / `yq` | full-file read | OS package manager (`jq`, `yq`) |
-| Symbol outlines | `ast-outline` / `ast-bro` | full-file read | `bun add -g @ast-bro/cli` (or `npm`) |
+| Symbol outlines | `ast-outline` / `ast-bro` | full-file read | `bun add -g @ast-bro/cli` (macOS/Win; `cargo install ast-bro` on Linux) |
 | Shell compression | `rtk` | raw CLI spam | `curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh \| sh && rtk init --global` |
-| Browser E2E | `playwright-cli` | `@playwright/mcp` | `bun add -g @playwright/cli@latest` (or `npm`) |
+| Browser E2E | `playwright-cli` | `@playwright/mcp` | `bun add -g @playwright/cli@latest` (needs `node` on `PATH`) |
 
 ## Break-Even Thresholds (Only Use When It Saves Tokens)
 
@@ -26,11 +26,11 @@ Apply optimizations **only** past break-even; skip them on small files/tasks to 
 
 ## Writing the Steering Pointer
 
-Write **only** the tools verified on `PATH` (never list uninstalled tools) as a compact block under `## Bob the Maker` in `AGENTS.md` / `CLAUDE.md`:
+Write **only** tools verified runnable (`<tool> --version` or `--help` exits `0`, never `PATH` existence alone — if a `bun`/`npm` shim fails on missing `node`, fix `PATH`/`nvm` or omit it) as modular bullets under `### Tooling` in `AGENTS.md` / `CLAUDE.md` (include only passing lines):
 
 ```markdown
 ### Tooling (Threshold-Gated)
-- Use `rg`/`fd` to locate lines before targeted reads (skip re-reads); use `ast-outline` only >150 lines and `jq`/`yq` only >50 lines.
-- Use `rtk` on broad test/git runs (raw output only if a failure trace is truncated); prefer `playwright-cli` for browser E2E.
+- Search/config: use `rg`/`fd` to locate lines before targeted reads (skip re-reads); `jq`/`yq` only >50 lines.
+- Outlines: use `ast-outline` only >150 lines.
+- Verification: use `rtk` on broad test/git runs (raw output if a failure trace truncates); `playwright-cli` for browser E2E.
 ```
-Omit any tool from that block that is not installed on `PATH`.

@@ -15,15 +15,15 @@ Use these boring defaults for `T1` builds for fast local decisions.
 | **Cache / Rate Limit** | In-memory LRU (single instance) or Postgres until multi-instance; Redis/Valkey once horizontally scaled | Sub-millisecond shared state or distributed locking (`T2`) |
 | **Realtime** | Server-Sent Events (SSE) for server-to-client streams; polling for low-frequency status | Bidirectional low-latency collaboration (WebSockets + CRDT/OT) |
 | **Search** | Postgres Full-Text Search (`tsvector`) / SQLite `FTS5` | Typo-tolerant faceted search at scale or hybrid semantic retrieval |
-| **Testing** | Built-in / fast runner (`Vitest` or `pytest`) for module seams + `@playwright/cli` (`playwright-cli` for token-efficient browser E2E/screenshots, or Playwright runner) | Specialized hardware/contract/load testing (`k6` for `T2`) |
-| **Code Navigation** | `rg` + `ast-outline` / `ast-bro` (or `ripwire`, when installed) for symbol outlines before full-file reads | Monorepo-wide semantic refactoring (`T2`) |
+| **Testing** | Built-in / fast runner (`Vitest`, `pytest`, or stdlib `unittest` for zero-dep Python) + `@playwright/cli` (`playwright-cli` for token-efficient browser E2E/screenshots, or Playwright runner) | Specialized hardware/contract/load testing (`k6` for `T2`) |
+| **Code Navigation** | `rg` + `ast-outline` / `ast-bro` (opt-in Power User; `cargo install ast-bro` on Linux) for symbol outlines before full-file reads | Monorepo-wide semantic refactoring (`T2`) |
 | **Observability** | Structured JSON logs + health endpoint + error capture | Distributed tracing / OpenTelemetry across multiple services (`T2`) |
 | **Packaging & Deploy** | Single binary, Docker container, or managed PaaS (Fly.io / Vercel) | Multi-region or strict compliance infra |
 
 ## Live-Research Triggers (Verify Primary Sources)
 
 Verify current official documentation before locking a choice when the task involves:
-1. **Fast-moving SDKs / AI APIs** (LLM providers, agent frameworks, billing/payment webhooks).
+1. **Fast-moving SDKs / AI APIs & major versions** (LLM providers, agent frameworks, billing/payment webhooks, current stable package releases).
 2. **Security, auth, or compliance boundaries** (PCI, HIPAA, OAuth token handling).
 3. **Any `T2` distributed topology choice** (message brokers, partitioned storage, consensus).
 4. **Third-party SaaS pricing or rate limits** that affect build-vs-buy feasibility.
