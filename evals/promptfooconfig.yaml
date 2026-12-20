@@ -22,7 +22,7 @@ evaluateOptions:
 
 defaultTest:
   options:
-    provider: llama
+    provider: google:gemini-3.8-flash
 
 tests:
   - description: "setup: offers single confirmation with Standard vs Power User profile and built-in check"

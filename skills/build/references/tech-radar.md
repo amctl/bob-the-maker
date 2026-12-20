@@ -4,7 +4,7 @@ Use these boring defaults for `T1` builds for fast local decisions.
 
 | Axis | `T1` Default | Switch / Live-Research Trigger |
 | :--- | :--- | :--- |
-| **Language & Types** | TypeScript (Node 22+ / Deno 2+ / Bun, strict `tsc`) for web/CLI; Python 3.12+ for data/ML/scripts | Native systems perf (`Rust`/`Go`) or existing repo runtime |
+| **Language & Types** | TypeScript (Node 22+ / Deno 2.9+ with built-in `Deno.serve`, `node:sqlite`, `node:crypto`, `node:assert/strict` / Bun) for web/CLI; Python 3.12+ for data/ML/scripts | Native systems perf (`Rust`/`Go`) or existing repo runtime |
 | **Web App / Full-Stack** | Single deployable monolith (Next.js App Router or server-rendered HTML + HTMX / lightweight API) | Separate native mobile/desktop client or verified multi-team split |
 | **UI & Styling** | Semantic HTML/CSS or Tailwind + shadcn/ui | Custom design system or native mobile/desktop |
 | **HTTP API** | Typed router in the monolith (`Hono`, `Fastify`, or `FastAPI`) with schema validation (`Zod` / `Pydantic`) | Public multi-tenant API requiring OpenAPI/gRPC contract guarantees |

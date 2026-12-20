@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "bob-the-maker-marketplace",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Token-frugal, skeptical product and engineering skills (gate, build, persona-review, setup) for coding agents.",
   "owner": {
     "name": "amctl"

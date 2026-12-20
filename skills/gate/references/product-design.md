@@ -4,7 +4,7 @@ Load this reference in `gate` for non-Fast-Path pitches (skip for small in-repo 
 
 ## 1. Control Dial (Ask Before Deep Questioning)
 
-Unless specified in the prompt or `gate_control` in `~/.config/bob-the-maker/settings.md`, ask one upfront question:
+Unless specified in the prompt or `gate_control` in `settings.md` (`~/.config/bob-the-maker/settings.md` or `docs/agents/settings.md`), ask one upfront question:
 - **"Want full control over tech & deep design tradeoffs, or should I use recommended defaults and keep this straight to the point?"**
   - **Auto / Guided (`auto`, default)**: Pin Target User, Product Philosophy, Landscape Matrix, recommended stack from [tech-radar.md](../../build/references/tech-radar.md) (central DB + SSE for `T1` cross-device sync), fitting companion packs, and tightest slice (keep table-stakes CRUD like edit/delete/basic filter in V1; defer extras) — no tech interrogation.
   - **Deep Grill (`deep`, on request)**: Complement `grill-with-docs` — run `grilling` + `domain-modeling` if installed (else ask structured product-design, failure-state, tech-tradeoff, and glossary questions) and record settled decisions (`PLAN.md`, `GLOSSARY.md`, `docs/adr/`).
