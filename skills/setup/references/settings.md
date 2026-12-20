@@ -24,6 +24,7 @@ stack_preferences: "TypeScript + SQLite/Postgres; minimal dependencies"
 persona_count: 2-3             # 1-5 (capped at 5; inline `quick` = 1)
 persona_spread: balanced       # core | balanced | broad (distance from target ICP)
 persona_style: specific        # specific | exploratory (concrete constraints vs loose)
+auto_persona_review: off       # off | quick (auto-run 1-persona check before final handoff)
 ```
 
 ## Pre-Filling & Running Other Setups

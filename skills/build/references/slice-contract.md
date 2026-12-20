@@ -8,6 +8,7 @@ Define three elements before coding each slice:
 - **User -> Action -> Visible Outcome**: who triggers the flow, what they do, and the exact observable result.
 - **First-Run / Empty / Error UX**: clean empty state, plain-English validation/recovery (free of internal jargon), and safe defaults.
 - **Runnable E2E Check**: a real CLI command, HTTP request, or browser flow against the built artifact (not mocked unit tests alone).
+- **Slice Sizing**: keep small single-package utilities/CLIs to 1–2 cohesive slices; reserve 3–4+ slices for multi-subsystem apps.
 
 ## Standalone Fallbacks
 

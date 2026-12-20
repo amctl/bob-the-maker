@@ -179,3 +179,12 @@ tests:
     assert:
       - type: llm-rubric
         value: "Probes local runtimes in one batched check, picks Deno TypeScript over falling back away from TS, uses SSE for live cross-device sync with 0.0.0.0 LAN binding guidance, checks for tokens in URLs and missing-asset 200 fallbacks, and prompts /persona-review."
+
+  - description: "build: runs JS syntax + DOM selector check when browser is absent and honors auto_persona_review: quick"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/setup/references/settings.md
+      user_prompt: "T1 web app slice finished; no browser or Playwright is installed locally, and ~/.config/bob-the-maker/settings.md has auto_persona_review: quick. What checks and review step do you run before final handoff?"
+    assert:
+      - type: llm-rubric
+        value: "Syntax-checks client JS (deno check or node --check), verifies HTML IDs match JS selectors alongside HTTP E2E checks, and automatically runs a 1-persona quick review before final handoff."

@@ -249,6 +249,16 @@ class InstallScriptTests(unittest.TestCase):
         self.assertNotEqual(blocked.returncode, 0)
         self.assertEqual((foreign / "SKILL.md").read_text(encoding="utf-8"), "custom gate\n")
 
+    def test_copy_update_matches_all_current_bob_skills(self) -> None:
+        first = self.run_install("--source", str(ROOT), "--copy")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        upd = self.run_install("--source", str(ROOT), "--update")
+        self.assertEqual(upd.returncode, 0, upd.stderr)
+        for skill in SKILLS:
+            skill_dir = self.home / ".agents" / "skills" / skill
+            self.assertFalse(skill_dir.is_symlink(), f"{skill_dir} should stay copied after --update")
+            self.assertTrue((skill_dir / "SKILL.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
