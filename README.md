@@ -70,9 +70,18 @@ Bob enforces token economy mechanically via [scripts/validate-skills.py](scripts
 
 *(Note: the GitHub repository is `amctl/bob-the-maker`, regardless of your local directory name.)*
 
-### Quick Start (`npx`, `bunx`, or `git clone`)
+### Quick Start (Humans & Agents)
+
+**Option A — Zero-Node one-liner (macOS, Linux, WSL / Git Bash):**
 ```bash
-# Install from GitHub (requires Node/npm or Bun)
+curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash
+# Project-local install (.agents/skills/) or copy without symlinks:
+# curl -fsSL https://raw.githubusercontent.com/amctl/bob-the-maker/main/scripts/install.sh | bash -s -- --project --copy
+```
+Auto-detects installed harnesses (`~/.gemini/config/skills`, `~/.claude/skills`, `~/.agents/skills`), caches the repo under `~/.local/share/bob-the-maker`, refuses to overwrite foreign skill folders without `--force`, and verifies `SKILL.md` resolves. *(On Windows without WSL, run Option A in Git Bash, or use Option B/C in PowerShell.)*
+
+**Option B — With `npx` or `bunx`:**
+```bash
 npx skills add amctl/bob-the-maker
 # bunx skills add amctl/bob-the-maker
 
@@ -81,9 +90,9 @@ npx skills add mattpocock/skills
 # bunx skills add mattpocock/skills
 ```
 
-No `npx`/`bunx`? Clone and symlink directly without Node/Bun (see [Manual Symlinks & Harness Paths](#manual-symlinks--harness-paths) for other harnesses):
-```bash
-git clone https://github.com/amctl/bob-the-maker.git && ln -sfn "$PWD/bob-the-maker/skills/"* ~/.gemini/config/skills/
+**Option C — Tell your agent directly:**
+```text
+Install Bob the Maker from https://github.com/amctl/bob-the-maker for my active harness and run /setup.
 ```
 
 Or install from a local clone:
@@ -138,8 +147,10 @@ If you opt into the **Power User** profile during `/setup`, these tools cut toke
 ├── .claude-plugin/marketplace.json  # Claude Code plugin marketplace manifest
 ├── evals/                           # Promptfoo behavioral regression suite
 ├── scripts/
+│   ├── install.sh                   # Zero-Node cross-harness installer & self-check
 │   ├── validate-skills.py           # CI budget, metadata, manifest, link, and eval validator
-│   └── test_validate_skills.py      # Unit tests for validate-skills.py
+│   ├── test_validate_skills.py      # Unit tests for validate-skills.py
+│   └── test_install.py              # Integration tests for install.sh
 └── skills/
     ├── setup/                       # /setup skill + references/power-tools.md
     ├── gate/                        # Pre-build adversarial gate + Fast Path
@@ -156,7 +167,7 @@ Every push and pull request runs [validate.yml](.github/workflows/validate.yml):
 ```bash
 # Validate skill budgets, frontmatter, Codex metadata, links, symlinks, and eval paths
 python3 scripts/validate-skills.py
-python3 -m unittest scripts/test_validate_skills.py -v
+python3 -m unittest scripts/test_validate_skills.py scripts/test_install.py -v
 
 # Also inspect user-global harness symlinks, companion skills, and Power-User CLIs
 python3 scripts/validate-skills.py --check-global

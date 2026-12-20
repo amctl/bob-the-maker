@@ -18,4 +18,4 @@ jobs:
           node-version: "22"
       - run: python3 -m pip install --quiet pyyaml
       - run: python3 scripts/validate-skills.py
-      - run: python3 -m unittest scripts/test_validate_skills.py -v
+      - run: python3 -m unittest scripts/test_validate_skills.py scripts/test_install.py -v
