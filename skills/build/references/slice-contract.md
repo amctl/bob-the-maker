@@ -6,7 +6,7 @@ Load this contract before implementing `T1` or `T2` builds.
 
 Define three elements before coding each slice:
 - **User -> Action -> Visible Outcome**: who triggers the flow, what they do, and the exact observable result.
-- **First-Run / Empty / Error UX**: clean empty state, actionable validation/error recovery, and safe defaults.
+- **First-Run / Empty / Error UX**: clean empty state, plain-English validation/recovery (free of internal jargon), and safe defaults.
 - **Runnable E2E Check**: a real CLI command, HTTP request, or browser flow against the built artifact (not mocked unit tests alone).
 
 ## Standalone Fallbacks
@@ -14,7 +14,7 @@ Define three elements before coding each slice:
 When companion skills (`tdd`, `codebase-design`, `code-review`) are not installed, apply these defaults directly:
 - **Vertical slice end-to-end**: wire UI/CLI -> domain -> persistence per slice instead of building isolated horizontal layers.
 - **Deep module behind narrow seam**: hide internal complexity behind a small interface with minimal parameters and explicit errors.
-- **Failing test first**: write a failing test for the slice's seam or E2E behavior before writing implementation code.
+- **Failing test first**: write each cohesive slice's failing test first, implement the slice end-to-end, and run tests + typecheck/lint once per slice (avoid single-function micro-loops).
 - **Final diff self-review**: inspect the full diff for dead code, scope creep, hardcoded secrets/URLs/magic values, temp files, missing edge cases, and unverified claims before claiming done.
 
 ## Multi-Session Continuity

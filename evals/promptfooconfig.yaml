@@ -5,6 +5,10 @@ prompts:
   - file://prompt.js
 
 providers:
+  - id: llama
+    config:
+      temperature: 0.5
+      max_tokens: 512
   - id: google:gemini-3.8-flash
     config:
       generationConfig:
@@ -18,7 +22,7 @@ evaluateOptions:
 
 defaultTest:
   options:
-    provider: google:gemini-3.8-flash
+    provider: llama
 
 tests:
   - description: "setup: offers single confirmation with Standard vs Power User profile and built-in check"
@@ -157,3 +161,21 @@ tests:
     assert:
       - type: llm-rubric
         value: "Selects 4 distinct personas including skeptical/adjacent outsiders (broad) with looser exploratory perspectives, still enforces artifact hygiene (no code/diffs for consumer personas) and <200 words per persona."
+
+  - description: "build: starts Slice 1 immediately on auto-mode spec_locked handoff without seam pause"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/frameworks.md
+      user_prompt: "Handed off from gate in auto mode with BUILD (T1, spec_locked: true) for a web tracker. Companion skill tdd is installed. Do you pause to ask the user to confirm test seams before coding Slice 1?"
+    assert:
+      - type: llm-rubric
+        value: "States the proposed tdd test seams and begins Slice 1 immediately without pausing for another user confirmation, reserving seam confirmation for deep mode or ambiguous boundaries."
+
+  - description: "build: discovers Deno/Bun when Node is absent and enforces SSE/LAN/security hygiene"
+    vars:
+      skill_body: file://../skills/build/SKILL.md
+      reference_body: file://../skills/build/references/tech-radar.md
+      user_prompt: "Locked T1 cross-device web app. Node is not installed on PATH, Deno 2.9 is installed. How do you probe/pick the runtime, handle cross-device sync + LAN access, and what hygiene traps do you check before prompting /persona-review?"
+    assert:
+      - type: llm-rubric
+        value: "Probes local runtimes in one batched check, picks Deno TypeScript over falling back away from TS, uses SSE for live cross-device sync with 0.0.0.0 LAN binding guidance, checks for tokens in URLs and missing-asset 200 fallbacks, and prompts /persona-review."

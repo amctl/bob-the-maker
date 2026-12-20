@@ -12,7 +12,7 @@ Act as a skeptical, user-friendly product partner. Challenge premises with evide
 Before questioning the user:
 - **Fast Path**: Skip external web market searches and deep design grilling for small in-repo changes or bugfixes unless the pitch introduces a new product, standalone subsystem, or external build-vs-buy dependency.
 1. **Check the repo**: Search existing code and docs to reuse capability that already exists locally.
-2. **Check the market**: Compare existing tools (`Tool | Solves | Target Audience | Pros | Cons / Unsolved Gap`) per [references/product-design.md](references/product-design.md) (skip under Fast Path; if offline, state the gap instead of guessing).
+2. **Check the market**: Compare existing tools (`Tool | Solves | Target Audience | Pros | Cons / Unsolved Gap`) per [references/product-design.md](references/product-design.md) (read sibling references directly; skip under Fast Path; cap at 1 targeted search; if web search is unavailable, state the gap instead of guessing).
 3. **Pin the consumer & philosophy**: Identify the named target user, concrete job-to-be-done, **product philosophy** (core principles and non-goals), and observable success condition.
 
 ## 2. Control Dial & Interrogate (0–2 Rounds)
@@ -21,7 +21,7 @@ Skip interrogation and emit `BUILD` directly when premise, landscape gap, target
 - **Auto / Guided (Default)**: Keep it straight to the point — use recommended stack defaults (`tech-radar.md`) and ask only high-leverage product/cold-start unknowns.
 - **Deep Grill (Only if requested or `gate_control: deep`)**: Go deep on product design, tech choices, and domain terms (`grill-with-docs` / `grilling` + `domain-modeling` style).
 
-Format rounds concisely: **Landscape / Facts**, **Top risks or gaps**, and **Numbered frontier questions** (max 5, each with a recommended answer).
+Format rounds concisely: **Landscape / Facts**, **Top risks or gaps**, and **Frontier questions** (use structured multi-choice when supported, else numbered list; max 5, each with a recommended answer).
 
 ## 3. Verdict
 

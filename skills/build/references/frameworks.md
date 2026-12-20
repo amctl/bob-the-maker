@@ -23,6 +23,7 @@ Users often give fuzzy prompts; before invoking `grilling`, `superpowers`, or `i
 
 ## Conflict, Recommendation & Setup Rule
 
+- **Spec-locked seam handoff**: When `gate` emitted `spec_locked: true` in `auto` mode, state the proposed `tdd` test seams and start Slice 1 immediately (confirm seams only under `deep` mode or ambiguous boundaries).
 - **Recommend when missing**: If a slice matches a companion pack that isn't installed (UI/frontend -> `pbakaus/impeccable`; multi-ticket spec/TDD -> `mattpocock/skills`; Claude plugin TDD loop -> `obra/superpowers`), recommend it once with `/setup` or `scripts/install.sh --with <pack>` while running Bob's standalone fallback immediately.
 - Do not run both `mattpocock` and `superpowers` planners on the same slice; pick one workflow per slice (prefer `mattpocock` for ticket/spec flows and `superpowers` for Claude plugin loops).
 - Never duplicate downstream skill instructions inside Bob; invoke or guide the user directly to the right command (`/polish`, `/to-spec`, `/persona-review`).

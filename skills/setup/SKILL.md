@@ -33,4 +33,4 @@ After confirmation:
 ```
 
 - If **Advanced / Settings** was chosen: update `~/.config/bob-the-maker/settings.md` if requested, run-verify Power-User CLIs (`<tool> --version`/`--help` exits `0`) into `### Tooling` per [references/power-tools.md](references/power-tools.md), create `docs/agents/tech-radar.md` if requested, and run approved companion installs/setups.
-- **Built-in Self-Check**: Verify `setup`, `gate`, `build`, and `persona-review` `SKILL.md` paths resolve (`test -f` / `find -L`), summarize companion/fallback status, and run-check any chosen Power-User CLIs.
+- **Built-in Self-Check**: Verify `setup`, `gate`, `build`, and `persona-review` `SKILL.md` paths resolve (`test -f` / `find -L`; if a sandbox blocks global symlink targets, verify via file-read directly), summarize companion/fallback status, and run-check any chosen Power-User CLIs.

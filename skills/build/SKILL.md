@@ -17,7 +17,7 @@ State the tier (`T0`, `T1`, or `T2`) and a one-line rationale before writing cod
 
 ## 2. Pick Stack via Tech Radar
 
-Consult repo-local `docs/agents/tech-radar.md` (if present) and [references/tech-radar.md](references/tech-radar.md) first.
+Consult repo-local `docs/agents/tech-radar.md` (if present) and [references/tech-radar.md](references/tech-radar.md) first (read sibling references directly rather than listing symlinked dirs); probe runtimes in one batched command (`command -v node deno bun python3 go cargo git`) before locking stack.
 
 When a task hits a live-research trigger or needs current package/API versions, run a fresh-context primary-source lookup (`research` if installed, else targeted official-doc search).
 
@@ -30,7 +30,7 @@ Implement strictly the locked scope and defer extra ideas.
 ## 4. Verify, Clean & Loop Until Done
 
 1. Run automated tests (plus configured typecheck/lint) for every changed slice.
-2. **Hygiene & honesty check**: Scan the diff for hardcoded secrets, URLs, paths, or magic config; remove unused imports, dead code, and scratch/temp files; verify docs/versions reflect actual observed state.
+2. **Hygiene & honesty check**: Scan the diff for hardcoded secrets, tokens in URLs, magic paths/config, silent 200 fallbacks on missing static assets, and unescaped CSV/HTML; remove unused imports, dead code, and scratch/temp files; verify docs/versions reflect actual observed state.
 3. Run a **Consumer E2E Smoke Check** against the real built artifact/CLI/browser flow (first-run/empty state, happy path, invalid input/error recovery).
-4. For `T1`/`T2`, verify **Ship Readiness** where applicable: clean-start `.env.example` (if env-configured), DB migration/seed from empty state (if persisted), README run/install command, and health check (if long-running service).
-5. **Milestone loop**: Prompt `/persona-review` on user-facing milestones, fix verified defects, present `Recommendations`, and ask the user before starting the next slice (updating `PLAN.md`/`PROGRESS.md` + fresh-chat reset on multi-session work) until finalized.
+4. For `T1`/`T2`, verify **Ship Readiness** where applicable: clean-start `.env.example` + actual `.env` loading/docs (noting LAN HTTP vs `Secure` cookie caveats), versioned/idempotent DB migration/seed from empty state (if persisted), README run/install command, and health check (if long-running service).
+5. **Milestone loop**: On every user-facing milestone or final handoff, prompt `/persona-review`, present `Recommendations`, and pause for user approval before starting the next slice (updating `PLAN.md`/`PROGRESS.md` + fresh-chat reset on multi-session work).
